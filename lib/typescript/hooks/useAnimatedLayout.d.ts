@@ -16,6 +16,10 @@ import type { ContainerLayoutState } from '../types';
  * @returns An object containing the animated layout state.
  */
 export declare function useAnimatedLayout(containerLayoutState: SharedValue<ContainerLayoutState> | undefined, topInset: number, bottomInset: number, modal?: boolean, shouldOverrideHandleHeight?: boolean): import("react-native-reanimated/lib/typescript/commonTypes").Mutable<{
+    window: {
+        height: number;
+        width: number;
+    };
     rawContainerHeight: number;
     containerHeight: number;
     containerOffset: Required<import("react-native").Insets>;

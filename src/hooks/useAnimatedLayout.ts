@@ -1,13 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Dimensions } from 'react-native';
 import {
-  type SharedValue,
   makeMutable,
+  type SharedValue,
   useAnimatedReaction,
 } from 'react-native-reanimated';
 import { INITIAL_CONTAINER_LAYOUT, INITIAL_LAYOUT_VALUE } from '../constants';
 import type { ContainerLayoutState, LayoutState } from '../types';
 
 const INITIAL_STATE: LayoutState = {
+  window: Dimensions.get('window'),
   rawContainerHeight: INITIAL_LAYOUT_VALUE,
   containerHeight: INITIAL_LAYOUT_VALUE,
   containerOffset: INITIAL_CONTAINER_LAYOUT.offset,
@@ -103,6 +105,19 @@ export function useAnimatedLayout(
     },
     [state, verticalInset, modal]
   );
+  useEffect(() => {
+    const subscription = Dimensions.addEventListener(
+      'change',
+      ({ window: windowDimensions }) => {
+        state.modify(_state => {
+          'worklet';
+          _state.window = windowDimensions;
+          return _state;
+        });
+      }
+    );
+    return () => subscription.remove();
+  }, [state]);
   //#endregion
 
   return state;

@@ -1,5 +1,62 @@
 # Changelog
 
+## [5.2.14](https://github.com/gorhom/react-native-bottom-sheet/compare/v5.2.13...v5.2.14) (2026-05-09)
+
+### 🐛 Bug Fixes
+
+* allow mount animation alongside keyboard during initial open ([#2661](https://github.com/gorhom/react-native-bottom-sheet/issues/2661)) ([#2665](https://github.com/gorhom/react-native-bottom-sheet/issues/2665))(by [@huextrat](https://github.com/huextrat)) ([782e00c](https://github.com/gorhom/react-native-bottom-sheet/commit/782e00c959257bbf440dd44455a712f73fdba46d)), closes [#2655](https://github.com/gorhom/react-native-bottom-sheet/issues/2655)
+* read window height from a shared value on ui thread ([5853f11](https://github.com/gorhom/react-native-bottom-sheet/commit/5853f1177555219be72ff90bd974b3a50899cebd))
+
+## [5.2.13](https://github.com/gorhom/react-native-bottom-sheet/compare/v5.2.12...v5.2.13) (2026-04-30)
+
+### 🐛 Bug Fixes
+
+* **modal:** restore React mount reset after unmount ([#2664](https://github.com/gorhom/react-native-bottom-sheet/issues/2664))(by [@huextrat](https://github.com/huextrat)) ([03a215c](https://github.com/gorhom/react-native-bottom-sheet/commit/03a215c9751f87383dde223d4fa01bf1c04fe2da))
+
+## [5.2.12](https://github.com/gorhom/react-native-bottom-sheet/compare/v5.2.11...v5.2.12) (2026-04-29)
+
+### 🐛 Bug Fixes
+
+* updated getting scrollable ref for BottomSheetSectionList on Web 5.2.10 ([#2662](https://github.com/gorhom/react-native-bottom-sheet/issues/2662)) (by [@rozhkovs](https://github.com/rozhkovs)) ([5e4f00d](https://github.com/gorhom/react-native-bottom-sheet/commit/5e4f00d66419fc395cf27a3182a6a487f659af1f))
+
+## [5.2.11](https://github.com/gorhom/react-native-bottom-sheet/compare/v5.2.10...v5.2.11) (2026-04-28)
+
+### 🐛 Bug Fixes
+
+* **#2632:** rewrote the modal status logic to prevent getting out of sync ([2b4a338](https://github.com/gorhom/react-native-bottom-sheet/commit/2b4a338ed2b3e85b289346886b68bb3aa1a5c9c9)), closes [#2632](https://github.com/gorhom/react-native-bottom-sheet/issues/2632)
+* **#2639:** removed screen and window layout constants ([325ade6](https://github.com/gorhom/react-native-bottom-sheet/commit/325ade632ad549f7c25cee8ae4282b7620a54aa5)), closes [#2639](https://github.com/gorhom/react-native-bottom-sheet/issues/2639)
+* **#2639:** use window height as initial position ([17ee221](https://github.com/gorhom/react-native-bottom-sheet/commit/17ee22176123f94a17f2041a60ada3017f581463)), closes [#2639](https://github.com/gorhom/react-native-bottom-sheet/issues/2639)
+
+### 🧹 Maintenance Chores
+
+* updated example deps ([b109828](https://github.com/gorhom/react-native-bottom-sheet/commit/b1098289bdc3d580c0556f4038f6221142e24024))
+
+## [5.2.10](https://github.com/gorhom/react-native-bottom-sheet/compare/v5.2.9...v5.2.10) (2026-04-21)
+
+### 🐛 Bug Fixes
+
+* add typeof guard for getBoundingClientRect in useBoundingClientRect ([#2626](https://github.com/gorhom/react-native-bottom-sheet/issues/2626))(by [@magrinj](https://github.com/magrinj)) ([727eb03](https://github.com/gorhom/react-native-bottom-sheet/commit/727eb03facb2fb3a5dfe78fe558bf0d129af5805))
+* inline FlashListProps to remove @shopify/flash-list type dependency ([#2620](https://github.com/gorhom/react-native-bottom-sheet/issues/2620))(by @YevheniiKotyrlo) ([377d2de](https://github.com/gorhom/react-native-bottom-sheet/commit/377d2de0beb478d0bdf328bf18a9c1717dc201d1)), closes [#38628](https://github.com/gorhom/react-native-bottom-sheet/issues/38628) [#2390](https://github.com/gorhom/react-native-bottom-sheet/issues/2390)
+* invoke render function children instead of rendering as JSX component ([#2636](https://github.com/gorhom/react-native-bottom-sheet/issues/2636))(by [@linkeryoon](https://github.com/linkeryoon)) ([8cf9d1b](https://github.com/gorhom/react-native-bottom-sheet/commit/8cf9d1be36d28b98ea07bde0c562569044f02cfc)), closes [#1750](https://github.com/gorhom/react-native-bottom-sheet/issues/1750)
+* prevent rapid present/close from freezing BottomSheetModal ([#2655](https://github.com/gorhom/react-native-bottom-sheet/issues/2655))(by [@adam-sajko](https://github.com/adam-sajko)) ([ad41447](https://github.com/gorhom/react-native-bottom-sheet/commit/ad41447b946e8115c9e35c817df04e1869bc3699))
+
+## [5.2.9](https://github.com/gorhom/react-native-bottom-sheet/compare/v5.2.8...v5.2.9) (2026-04-08)
+
+### 🐛 Bug Fixes
+
+* **#2455:** wrong index reported by modal + TextInput + autofocus ([#2456](https://github.com/gorhom/react-native-bottom-sheet/issues/2456))(by [@pakerwreah](https://github.com/pakerwreah)) ([9fb8093](https://github.com/gorhom/react-native-bottom-sheet/commit/9fb8093e24d2a26806c1ff2beac2fa7b3aed06d8)), closes [#2455](https://github.com/gorhom/react-native-bottom-sheet/issues/2455) [#2455](https://github.com/gorhom/react-native-bottom-sheet/issues/2455)
+* don't delete anything from the array if there is no active sheet ([#2498](https://github.com/gorhom/react-native-bottom-sheet/issues/2498))(by [@bradstiff](https://github.com/bradstiff)) ([5029c37](https://github.com/gorhom/react-native-bottom-sheet/commit/5029c372b7b081fa97d65624d6941b6dd0cf8674))
+* **layout:** correct isLayoutCalculated always returning true ([#2642](https://github.com/gorhom/react-native-bottom-sheet/issues/2642))(by [@spsaucier](https://github.com/spsaucier)) ([eccd823](https://github.com/gorhom/react-native-bottom-sheet/commit/eccd8237689f64e9edc0b439aaa5d6eb55d9e3aa))
+* StyleSheet absoluteFill instead of deprecated absoluteFillObject ([#2637](https://github.com/gorhom/react-native-bottom-sheet/issues/2637))(by [@huextrat](https://github.com/huextrat)) ([3db576b](https://github.com/gorhom/react-native-bottom-sheet/commit/3db576b60e4573d8f239fa88ea814e126b416d59))
+* take into account scrollable content offset y for panning gesture ([#2533](https://github.com/gorhom/react-native-bottom-sheet/issues/2533)) (by [@doanhtu07](https://github.com/doanhtu07)) ([a5f5cf2](https://github.com/gorhom/react-native-bottom-sheet/commit/a5f5cf21ca04d1e7a218c14cab06cb45315ba28e))
+* **web:** React 19 compatibility and type safety for findNodeHandle ([#2595](https://github.com/gorhom/react-native-bottom-sheet/issues/2595))(by @YevheniiKotyrlo) ([3d6c2da](https://github.com/gorhom/react-native-bottom-sheet/commit/3d6c2da14803deb5ecc0205103186cbf3d7ab30c)), closes [#2366](https://github.com/gorhom/react-native-bottom-sheet/issues/2366) [#2237](https://github.com/gorhom/react-native-bottom-sheet/issues/2237)
+
+### 🧹 Maintenance Chores
+
+* updated biome and formatted the code ([cfbe558](https://github.com/gorhom/react-native-bottom-sheet/commit/cfbe558b356e0e81d9f454d26f836d6c1995f626))
+* updated deprecated AnimateProps type ([#2524](https://github.com/gorhom/react-native-bottom-sheet/issues/2524))(by @LinusU) ([09c9044](https://github.com/gorhom/react-native-bottom-sheet/commit/09c9044937976965e337268b8f063234cc5bf4a5))
+* updated example deps ([9b7cb17](https://github.com/gorhom/react-native-bottom-sheet/commit/9b7cb17a43a807b6311b99e6c1c7cf469ee02bd7))
+
 ## [5.2.8](https://github.com/gorhom/react-native-bottom-sheet/compare/v5.2.7...v5.2.8) (2025-12-04)
 
 ### 🐛 Bug Fixes
