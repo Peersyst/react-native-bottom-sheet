@@ -44,9 +44,9 @@ const BottomSheetModalProviderWrapper = ({
       ref: React.RefObject<BottomSheetModalPrivateMethods>,
       stackBehavior: BottomSheetModalStackBehavior
     ) => {
-      const _sheetsQueue = sheetsQueueRef.current.slice();
-      const sheetIndex = _sheetsQueue.findIndex(item => item.key === key);
-      const sheetOnTop = sheetIndex === _sheetsQueue.length - 1;
+      const sheetsQueue = sheetsQueueRef.current;
+      const sheetIndex = sheetsQueue.findIndex(item => item.key === key);
+      const sheetOnTop = sheetIndex === sheetsQueue.length - 1;
 
       /**
        * Exit the method, if sheet is already presented
@@ -68,7 +68,7 @@ const BottomSheetModalProviderWrapper = ({
        * - a modal is currently presented.
        * - it is not unmounting
        */
-      const currentMountedSheet = _sheetsQueue[_sheetsQueue.length - 1];
+      const currentMountedSheet = sheetsQueue[sheetsQueue.length - 1];
       const currentMountedSheetStatus =
         currentMountedSheet?.ref.current?.status.current;
       const currentMountedSheetWillUnmount =
@@ -85,9 +85,15 @@ const BottomSheetModalProviderWrapper = ({
 
       /**
        * Restore and remove incoming sheet from the queue, if it was registered.
+       * The calls above can unmount the current sheet at once, which updates
+       * the queue, so copy it after them.
        */
-      if (sheetIndex !== -1) {
-        _sheetsQueue.splice(sheetIndex, 1);
+      const _sheetsQueue = sheetsQueueRef.current.slice();
+      const incomingSheetIndex = _sheetsQueue.findIndex(
+        item => item.key === key
+      );
+      if (incomingSheetIndex !== -1) {
+        _sheetsQueue.splice(incomingSheetIndex, 1);
         ref?.current?.restore();
       }
 

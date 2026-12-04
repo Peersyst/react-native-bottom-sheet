@@ -5,8 +5,8 @@ import React, {
   memo,
   type RefObject,
   useCallback,
-  useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -66,6 +66,11 @@ function BottomSheetModalComponent<T = never>(
   //#region state
   const [{ mount, data }, setState] =
     useState<BottomSheetModalState<T>>(INITIAL_STATE);
+  /**
+   * whether the node is mounted or a mount is queued. `present()` sets it
+   * before React commits the mount and `unmount()` clears it at once, so
+   * calls in between see the node as it will be.
+   */
   const mountRef = useRef(mount);
   mountRef.current = mount;
   /**
@@ -118,6 +123,7 @@ function BottomSheetModalComponent<T = never>(
         });
       }
       const hadReactMount = mountRef.current;
+      mountRef.current = false;
 
       // reset variables
       resetVariables();
@@ -255,6 +261,7 @@ function BottomSheetModalComponent<T = never>(
       cancelPresent();
       presentFrameRef.current = requestAnimationFrame(() => {
         presentFrameRef.current = null;
+        mountRef.current = true;
         if (mount && bottomSheetRef.current) {
           statusRef.current = MODAL_STATUS.ANIMATING;
           bottomSheetRef.current.snapToIndex(index);
@@ -290,8 +297,15 @@ function BottomSheetModalComponent<T = never>(
        * if the sheet has not started opening, there is nothing to animate:
        * cancel a pending present, unmount a mounted node and early exit.
        * a `DISMISSING` status here would block every later present (#2713).
+       * a sheet mounted without a mount animation is shown while `INITIAL`,
+       * so it closes below.
        */
-      if (statusRef.current === MODAL_STATUS.INITIAL) {
+      const sheetShownWithoutOpening =
+        !animateOnMount && bottomSheetRef.current !== null;
+      if (
+        statusRef.current === MODAL_STATUS.INITIAL &&
+        !sheetShownWithoutOpening
+      ) {
         cancelPresent();
         if (mountRef.current) {
           unmount();
@@ -319,7 +333,7 @@ function BottomSheetModalComponent<T = never>(
       willUnmountSheet(key);
       bottomSheetRef.current?.forceClose(animationConfigs);
     },
-    [willUnmountSheet, unmount, cancelPresent, key]
+    [willUnmountSheet, unmount, cancelPresent, key, animateOnMount]
   );
   const handleMinimize = useCallback(
     function handleMinimize() {
@@ -454,6 +468,14 @@ function BottomSheetModalComponent<T = never>(
       _position: number,
       _type: SNAP_POINT_TYPE
     ) {
+      /**
+       * a sheet the modal already unmounted can still deliver callbacks it
+       * queued; they must not change the status of the next presentation.
+       */
+      if (!mountRef.current) {
+        return;
+      }
+
       if (__DEV__) {
         print({
           component: 'BottomSheetModal',
@@ -483,6 +505,11 @@ function BottomSheetModalComponent<T = never>(
       fromPosition: number,
       toPosition: number
     ) => {
+      // see handleBottomSheetOnChange.
+      if (!mountRef.current) {
+        return;
+      }
+
       if (__DEV__) {
         print({
           component: 'BottomSheetModal',
@@ -517,6 +544,11 @@ function BottomSheetModalComponent<T = never>(
   );
   const handleBottomSheetOnClose = useCallback(
     function handleBottomSheetOnClose() {
+      // see handleBottomSheetOnChange.
+      if (!mountRef.current) {
+        return;
+      }
+
       if (__DEV__) {
         print({
           component: 'BottomSheetModal',
@@ -556,9 +588,10 @@ function BottomSheetModalComponent<T = never>(
 
   //#region effects
   /**
-   * a present still pending when the modal unmounts would mount a sheet with no owner.
+   * a present still pending when the modal unmounts would mount a sheet with
+   * no owner. layout effect cleanup runs in the commit, before the frame can.
    */
-  useEffect(() => cancelPresent, [cancelPresent]);
+  useLayoutEffect(() => cancelPresent, [cancelPresent]);
   //#endregion
 
   //#region expose methods
