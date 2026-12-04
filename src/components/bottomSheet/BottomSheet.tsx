@@ -7,7 +7,7 @@ import React, {
   useImperativeHandle,
   useMemo,
 } from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { Dimensions, Platform, StyleSheet } from 'react-native';
 import { State } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -80,7 +80,6 @@ import {
   DEFAULT_KEYBOARD_INDEX,
   DEFAULT_KEYBOARD_INPUT_MODE,
   DEFAULT_OVER_DRAG_RESISTANCE_FACTOR,
-  INITIAL_POSITION,
   INITIAL_VALUE,
 } from './constants';
 import type { AnimateToPositionType, BottomSheetProps } from './types';
@@ -216,21 +215,21 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
     const animatedCurrentIndex = useReactiveSharedValue(
       animateOnMount ? -1 : _providedIndex
     );
-    const animatedPosition = useSharedValue(INITIAL_POSITION);
+    const animatedPosition = useSharedValue(Dimensions.get('window').height);
 
     // conditional
-    const isAnimatedOnMount = useSharedValue(
+    const didAnimateOnMount = useSharedValue(
       !animateOnMount || _providedIndex === -1
     );
     const isLayoutCalculated = useDerivedValue(() => {
       let isContainerHeightCalculated = false;
       const { containerHeight, handleHeight } = animatedLayoutState.get();
-      //container height was provided.
-      if (containerHeight !== null || containerHeight !== undefined) {
-        isContainerHeightCalculated = true;
-      }
-      // container height did set.
-      if (containerHeight !== INITIAL_LAYOUT_VALUE) {
+      //container height was provided and set not to initial value
+      if (
+        containerHeight !== null &&
+        containerHeight !== undefined &&
+        containerHeight !== INITIAL_LAYOUT_VALUE
+      ) {
         isContainerHeightCalculated = true;
       }
 
@@ -566,7 +565,7 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
 
         // reset values
         animatedContainerHeightDidChange.set(false);
-        isAnimatedOnMount.set(true);
+        didAnimateOnMount.set(true);
         animatedAnimationState.set({
           status: ANIMATION_STATUS.STOPPED,
           source: ANIMATION_SOURCE.NONE,
@@ -581,7 +580,7 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
         animatedCurrentIndex,
         animatedAnimationState,
         animatedContainerHeightDidChange,
-        isAnimatedOnMount,
+        didAnimateOnMount,
       ]
     );
     const animateToPosition: AnimateToPositionType = useCallback(
@@ -659,7 +658,12 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
           status === KEYBOARD_STATUS.SHOWN &&
           position !== closedDetentPosition
         ) {
-          index = (detents && highestDetentPosition) ? detents.length - 1 : DEFAULT_KEYBOARD_INDEX;
+          if (detents !== undefined && highestDetentPosition !== undefined) {
+            index = detents.indexOf(highestDetentPosition);
+          }
+          if (index === -1) {
+            index = DEFAULT_KEYBOARD_INDEX;
+          }
         }
 
         /**
@@ -867,7 +871,7 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
          * if the bottom sheet did not animate on mount,
          * then we return the provided index or the closed position.
          */
-        if (!isAnimatedOnMount.value) {
+        if (!didAnimateOnMount.value) {
           return _providedIndex === -1
             ? closedDetentPosition
             : detents[_providedIndex];
@@ -907,7 +911,7 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
         animatedPosition,
         animatedDetentsState,
         isInTemporaryPosition,
-        isAnimatedOnMount,
+        didAnimateOnMount,
         keyboardBehavior,
         keyboardBlurBehavior,
         _providedIndex,
@@ -961,7 +965,19 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
          * when evaluating the position while the mount animation not been handled,
          * then we evaluate on mount use cases.
          */
-        if (!isAnimatedOnMount.value) {
+        if (!didAnimateOnMount.value) {
+          /**
+           * If a *close* animation is already running, do not override it with the mount
+           * animation (#2655). Keyboard-driven animations can also be RUNNING during this
+           * phase (e.g. TextInput autoFocus); those must not block mount or the sheet stays
+           * misaligned with the keyboard (#2661).
+           */
+          if (
+            animationStatus === ANIMATION_STATUS.RUNNING &&
+            (isForcedClosing || nextIndex === -1)
+          ) {
+            return;
+          }
           /**
            * if animate on mount is set to true, then we animate to the propose position,
            * else, we set the position with out animation.
@@ -975,7 +991,7 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
             );
           } else {
             setToPosition(proposedPosition);
-            isAnimatedOnMount.value = true;
+            didAnimateOnMount.value = true;
           }
           return;
         }
@@ -1063,7 +1079,7 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
         animatedIndex,
         animatedPosition,
         animatedDetentsState,
-        isAnimatedOnMount,
+        didAnimateOnMount,
         isInTemporaryPosition,
         isLayoutCalculated,
       ]
@@ -1576,7 +1592,7 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
          */
         if (
           JSON.stringify(result) === JSON.stringify(previous) &&
-          isAnimatedOnMount.value
+          didAnimateOnMount.value
         ) {
           return;
         }
@@ -1601,7 +1617,7 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
 
         evaluatePosition(ANIMATION_SOURCE.SNAP_POINT_CHANGE);
       },
-      [isLayoutCalculated, isAnimatedOnMount, animatedDetentsState]
+      [isLayoutCalculated, didAnimateOnMount, animatedDetentsState]
     );
 
     /**
@@ -1766,12 +1782,12 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
      */
     useEffect(() => {
       // early exit, if animate on mount is set and it did not animate yet.
-      if (animateOnMount && !isAnimatedOnMount.value) {
+      if (animateOnMount && !didAnimateOnMount.value) {
         return;
       }
 
       handleSnapToIndex(_providedIndex);
-    }, [animateOnMount, _providedIndex, isAnimatedOnMount, handleSnapToIndex]);
+    }, [animateOnMount, _providedIndex, didAnimateOnMount, handleSnapToIndex]);
     //#endregion
 
     // render
@@ -1785,7 +1801,7 @@ const BottomSheetComponent = forwardRef<BottomSheet, BottomSheetProps>(
               <BackdropComponent
                 animatedIndex={animatedIndex}
                 animatedPosition={animatedPosition}
-                style={StyleSheet.absoluteFillObject}
+                style={StyleSheet.absoluteFill}
               />
             ) : null}
             <BottomSheetHostingContainer
