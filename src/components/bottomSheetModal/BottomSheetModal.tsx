@@ -5,8 +5,8 @@ import React, {
   memo,
   type RefObject,
   useCallback,
+  useEffect,
   useImperativeHandle,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -301,7 +301,7 @@ function BottomSheetModalComponent<T = never>(
        * so it closes below.
        */
       const sheetShownWithoutOpening =
-        !animateOnMount && bottomSheetRef.current !== null;
+        !animateOnMount && index >= 0 && bottomSheetRef.current !== null;
       if (
         statusRef.current === MODAL_STATUS.INITIAL &&
         !sheetShownWithoutOpening
@@ -333,7 +333,7 @@ function BottomSheetModalComponent<T = never>(
       willUnmountSheet(key);
       bottomSheetRef.current?.forceClose(animationConfigs);
     },
-    [willUnmountSheet, unmount, cancelPresent, key, animateOnMount]
+    [willUnmountSheet, unmount, cancelPresent, key, animateOnMount, index]
   );
   const handleMinimize = useCallback(
     function handleMinimize() {
@@ -544,8 +544,13 @@ function BottomSheetModalComponent<T = never>(
   );
   const handleBottomSheetOnClose = useCallback(
     function handleBottomSheetOnClose() {
-      // see handleBottomSheetOnChange.
+      /**
+       * the sheet closed after the modal unmounted it, for example from a
+       * dismiss in `onChange`: report the close, but leave the status of the
+       * next presentation alone.
+       */
       if (!mountRef.current) {
+        _providedOnClose?.();
         return;
       }
 
@@ -589,9 +594,10 @@ function BottomSheetModalComponent<T = never>(
   //#region effects
   /**
    * a present still pending when the modal unmounts would mount a sheet with
-   * no owner. layout effect cleanup runs in the commit, before the frame can.
+   * no owner. a passive effect, so a Suspense fallback that only hides the
+   * owner keeps its pending present.
    */
-  useLayoutEffect(() => cancelPresent, [cancelPresent]);
+  useEffect(() => cancelPresent, [cancelPresent]);
   //#endregion
 
   //#region expose methods
