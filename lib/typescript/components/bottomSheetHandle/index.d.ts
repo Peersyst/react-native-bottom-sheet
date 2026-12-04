@@ -1,4 +1,4 @@
 export { default as BottomSheetHandle } from './BottomSheetHandle';
 export { default as BottomSheetHandleContainer } from './BottomSheetHandleContainer';
-export type { BottomSheetHandleProps, BottomSheetHandleContainerProps, } from './types';
+export type { BottomSheetHandleContainerProps, BottomSheetHandleProps, } from './types';
 //# sourceMappingURL=index.d.ts.map
