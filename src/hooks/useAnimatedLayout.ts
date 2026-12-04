@@ -106,10 +106,10 @@ export function useAnimatedLayout(
     [state, verticalInset, modal]
   );
   useEffect(() => {
-    Dimensions.addEventListener('change', ({ window }) => {
+    Dimensions.addEventListener('change', ({ window: windowDimensions }) => {
       state.modify(_state => {
         'worklet';
-        _state.window = window;
+        _state.window = windowDimensions;
         return _state;
       });
     });
