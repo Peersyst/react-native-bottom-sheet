@@ -5,6 +5,7 @@ import React, {
   memo,
   type RefObject,
   useCallback,
+  useEffect,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -67,6 +68,10 @@ function BottomSheetModalComponent<T = never>(
     useState<BottomSheetModalState<T>>(INITIAL_STATE);
   const mountRef = useRef(mount);
   mountRef.current = mount;
+  /**
+   * the frame `present()` queued to mount the sheet, until it runs.
+   */
+  const presentFrameRef = useRef<number | null>(null);
   //#endregion
 
   //#region hooks
@@ -133,6 +138,12 @@ function BottomSheetModalComponent<T = never>(
     },
     [key, resetVariables, unmountSheet, unmountPortal, _providedOnDismiss]
   );
+  const cancelPresent = useCallback(function cancelPresent() {
+    if (presentFrameRef.current !== null) {
+      cancelAnimationFrame(presentFrameRef.current);
+      presentFrameRef.current = null;
+    }
+  }, []);
   //#endregion
 
   //#region bottom sheet methods
@@ -241,7 +252,9 @@ function BottomSheetModalComponent<T = never>(
         });
       }
 
-      requestAnimationFrame(() => {
+      cancelPresent();
+      presentFrameRef.current = requestAnimationFrame(() => {
+        presentFrameRef.current = null;
         if (mount && bottomSheetRef.current) {
           statusRef.current = MODAL_STATUS.ANIMATING;
           bottomSheetRef.current.snapToIndex(index);
@@ -259,7 +272,7 @@ function BottomSheetModalComponent<T = never>(
         );
       });
     },
-    [index, key, stackBehavior, mount, mountSheet]
+    [index, key, stackBehavior, mount, mountSheet, cancelPresent]
   );
   const handleDismiss = useCallback<BottomSheetModalMethods['dismiss']>(
     function handleDismiss(animationConfigs) {
@@ -271,6 +284,19 @@ function BottomSheetModalComponent<T = never>(
             status: statusRef.current,
           },
         });
+      }
+
+      /**
+       * if the sheet has not started opening, there is nothing to animate:
+       * cancel a pending present, unmount a mounted node and early exit.
+       * a `DISMISSING` status here would block every later present (#2713).
+       */
+      if (statusRef.current === MODAL_STATUS.INITIAL) {
+        cancelPresent();
+        if (mountRef.current) {
+          unmount();
+        }
+        return;
       }
 
       /**
@@ -293,7 +319,7 @@ function BottomSheetModalComponent<T = never>(
       willUnmountSheet(key);
       bottomSheetRef.current?.forceClose(animationConfigs);
     },
-    [willUnmountSheet, unmount, key]
+    [willUnmountSheet, unmount, cancelPresent, key]
   );
   const handleMinimize = useCallback(
     function handleMinimize() {
@@ -374,7 +400,15 @@ function BottomSheetModalComponent<T = never>(
         });
       }
 
+      /**
+       * `unmount()` resets the status to `INITIAL` and unmounts the portal,
+       * which calls this again with the node already unmounted. a node still
+       * mounted in `INITIAL` has not started opening and needs unmounting.
+       */
       if (statusRef.current === MODAL_STATUS.INITIAL) {
+        if (mountRef.current) {
+          unmount();
+        }
         return;
       }
 
@@ -518,6 +552,13 @@ function BottomSheetModalComponent<T = never>(
     },
     [enableDismissOnClose, _providedOnClose, unmount]
   );
+  //#endregion
+
+  //#region effects
+  /**
+   * a present still pending when the modal unmounts would mount a sheet with no owner.
+   */
+  useEffect(() => cancelPresent, [cancelPresent]);
   //#endregion
 
   //#region expose methods
