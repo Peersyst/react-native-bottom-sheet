@@ -16,6 +16,7 @@ import type {
   BottomSheetModalPrivateMethods,
   BottomSheetModalStackBehavior,
 } from '../bottomSheetModal';
+import { MODAL_STATUS } from '../bottomSheetModal/constants';
 import type {
   BottomSheetModalProviderProps,
   BottomSheetModalRef,
@@ -43,9 +44,9 @@ const BottomSheetModalProviderWrapper = ({
       ref: React.RefObject<BottomSheetModalPrivateMethods>,
       stackBehavior: BottomSheetModalStackBehavior
     ) => {
-      const _sheetsQueue = sheetsQueueRef.current.slice();
-      const sheetIndex = _sheetsQueue.findIndex(item => item.key === key);
-      const sheetOnTop = sheetIndex === _sheetsQueue.length - 1;
+      const sheetsQueue = sheetsQueueRef.current;
+      const sheetIndex = sheetsQueue.findIndex(item => item.key === key);
+      const sheetOnTop = sheetIndex === sheetsQueue.length - 1;
 
       /**
        * Exit the method, if sheet is already presented
@@ -67,8 +68,14 @@ const BottomSheetModalProviderWrapper = ({
        * - a modal is currently presented.
        * - it is not unmounting
        */
-      const currentMountedSheet = _sheetsQueue[_sheetsQueue.length - 1];
-      if (currentMountedSheet && !currentMountedSheet.willUnmount) {
+      const currentMountedSheet = sheetsQueue[sheetsQueue.length - 1];
+      const currentMountedSheetStatus =
+        currentMountedSheet?.ref.current?.status.current;
+      const currentMountedSheetWillUnmount =
+        currentMountedSheetStatus !== undefined &&
+        currentMountedSheetStatus === MODAL_STATUS.DISMISSING;
+
+      if (currentMountedSheet && !currentMountedSheetWillUnmount) {
         if (stackBehavior === MODAL_STACK_BEHAVIOR.replace) {
           currentMountedSheet.ref?.current?.dismiss();
         } else if (stackBehavior === MODAL_STACK_BEHAVIOR.switch) {
@@ -77,18 +84,22 @@ const BottomSheetModalProviderWrapper = ({
       }
 
       /**
-       * Restore and remove incoming sheet from the queue,
-       * if it was registered.
+       * Restore and remove incoming sheet from the queue, if it was registered.
+       * The calls above can unmount the current sheet at once, which updates
+       * the queue, so copy it after them.
        */
-      if (sheetIndex !== -1) {
-        _sheetsQueue.splice(sheetIndex, 1);
+      const _sheetsQueue = sheetsQueueRef.current.slice();
+      const incomingSheetIndex = _sheetsQueue.findIndex(
+        item => item.key === key
+      );
+      if (incomingSheetIndex !== -1) {
+        _sheetsQueue.splice(incomingSheetIndex, 1);
         ref?.current?.restore();
       }
 
       _sheetsQueue.push({
         key,
         ref,
-        willUnmount: false,
       });
       sheetsQueueRef.current = _sheetsQueue;
     },
@@ -103,8 +114,10 @@ const BottomSheetModalProviderWrapper = ({
      * Here we remove the unmounted sheet and update
      * the sheets queue.
      */
-    _sheetsQueue.splice(sheetIndex, 1);
-    sheetsQueueRef.current = _sheetsQueue;
+    if (sheetIndex !== -1) {
+      _sheetsQueue.splice(sheetIndex, 1);
+      sheetsQueueRef.current = _sheetsQueue;
+    }
 
     /**
      * Here we try to restore previous sheet position if unmounted
@@ -114,11 +127,16 @@ const BottomSheetModalProviderWrapper = ({
     const hasMinimizedSheet = sheetsQueueRef.current.length > 0;
     const minimizedSheet =
       sheetsQueueRef.current[sheetsQueueRef.current.length - 1];
+    const minimizedSheetStatus = minimizedSheet?.ref.current?.status.current;
+    const minimizedSheetWillUnmount =
+      minimizedSheetStatus !== undefined &&
+      minimizedSheetStatus === MODAL_STATUS.DISMISSING;
+
     if (
       sheetOnTop &&
       hasMinimizedSheet &&
       minimizedSheet &&
-      !minimizedSheet.willUnmount
+      !minimizedSheetWillUnmount
     ) {
       sheetsQueueRef.current[
         sheetsQueueRef.current.length - 1
@@ -129,14 +147,6 @@ const BottomSheetModalProviderWrapper = ({
     const _sheetsQueue = sheetsQueueRef.current.slice();
     const sheetIndex = _sheetsQueue.findIndex(item => item.key === key);
     const sheetOnTop = sheetIndex === _sheetsQueue.length - 1;
-
-    /**
-     * Here we mark the sheet that will unmount,
-     * so it won't be restored.
-     */
-    if (sheetIndex !== -1) {
-      _sheetsQueue[sheetIndex].willUnmount = true;
-    }
 
     /**
      * Here we try to restore previous sheet position,
@@ -163,7 +173,7 @@ const BottomSheetModalProviderWrapper = ({
     return false;
   }, []);
   const handleDismissAll = useCallback(() => {
-    sheetsQueueRef.current.map(item => {
+    sheetsQueueRef.current.forEach(item => {
       item.ref?.current?.dismiss();
     });
   }, []);

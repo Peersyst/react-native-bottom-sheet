@@ -7,5 +7,5 @@ interface PrintOptions {
 type Print = (options: PrintOptions) => void;
 declare const enableLogging: (excludeCategories?: PrintOptions["category"][]) => void;
 declare let print: Print;
-export { print, enableLogging };
+export { enableLogging, print };
 //# sourceMappingURL=logger.d.ts.map
